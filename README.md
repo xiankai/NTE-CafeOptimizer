@@ -6,10 +6,17 @@ A web-based optimizer for Cafe by Origen. Finds the best dish menu and character
 
 ## Features
 - Full optimizer engine (Traffic Flat/Multiply, Price Flat/Multiply)
+- **Exact, instant search** — provably finds the same optimum as the old brute force, but runs in a **Web Worker** so the page never freezes:
+  - Dish menus are reduced to the highest-priced set per tag-count pattern (no `C(n,k)` enumeration)
+  - Character teams are solved exactly via multiplier-subset enumeration + a knapsack DP
+  - Live progress bar; pathological pools degrade to a flagged fast near-optimal search
 - Trend bonuses applied automatically
 - Manage dishes, characters, ingredients via UI
 - Data persists in browser (localStorage)
-- Default data loaded from `data.json` on first visit
+- Default data loaded from `data.js` on first visit
+
+## Development
+- `test_optimizer.cjs` verifies the engine matches the original brute force on random rosters: `node test_optimizer.cjs`
 
 ## Skill Format
 
