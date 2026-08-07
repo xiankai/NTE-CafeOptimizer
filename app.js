@@ -271,6 +271,32 @@ function renderCharacters() {
       saveUserState();
     });
   });
+
+  const btnCharOwned = document.getElementById('btnCharToggleAllOwned');
+  const allCharsOwned = masterData.characters.every(c => userState.characters[c.name]?.owned);
+  btnCharOwned.textContent = allCharsOwned ? 'Unown All' : 'Own All';
+  btnCharOwned.classList.toggle('active', allCharsOwned);
+  btnCharOwned.onclick = () => {
+    const nowAllOwned = masterData.characters.every(c => userState.characters[c.name]?.owned);
+    masterData.characters.forEach(c => {
+      if (!userState.characters[c.name]) userState.characters[c.name] = { owned: false, level: 1 };
+      userState.characters[c.name].owned = !nowAllOwned;
+    });
+    saveUserState(); updateRosterSummary(); renderCharacters();
+  };
+
+  const btnCharLevel = document.getElementById('btnCharToggleAllLevel');
+  const allCharL5 = masterData.characters.every(c => (userState.characters[c.name]?.level || 1) === 5);
+  btnCharLevel.textContent = allCharL5 ? 'Set All L1' : 'Set All L5';
+  btnCharLevel.classList.toggle('active', allCharL5);
+  btnCharLevel.onclick = () => {
+    const nowAllL5 = masterData.characters.every(c => (userState.characters[c.name]?.level || 1) === 5);
+    masterData.characters.forEach(c => {
+      if (!userState.characters[c.name]) userState.characters[c.name] = { owned: false, level: 1 };
+      userState.characters[c.name].level = nowAllL5 ? 1 : 5;
+    });
+    saveUserState(); renderCharacters();
+  };
 }
 
 // ── ROSTER SUMMARY ─────────────────────────────────────────────────────────
