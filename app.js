@@ -1,6 +1,7 @@
 // ── STORAGE KEYS ───────────────────────────────────────────────────────────
 const DATA_KEY     = 'cafe_origen_data_v2';
 const SETTINGS_KEY = 'cafe_origen_settings';
+const THEME_KEY    = 'cafe_origen_theme';
 
 // Master data (never mutated)
 const masterData = MASTER_DATA;
@@ -14,6 +15,7 @@ let optimizerWorker = null;
 
 // ── INIT ───────────────────────────────────────────────────────────────────
 function init() {
+  initTheme();
   loadSettings();
   loadUserState();
   seedUserState();
@@ -22,6 +24,29 @@ function init() {
   renderCharacters();
   updateRosterSummary();
   applySettings();
+}
+
+// ── THEME ──────────────────────────────────────────────────────────────────
+function initTheme() {
+  let theme = null;
+  try { theme = localStorage.getItem(THEME_KEY); } catch {}
+  if (theme !== 'light' && theme !== 'dark') theme = 'dark';
+  applyTheme(theme);
+
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+    });
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
 }
 
 // ── PERSISTENCE ────────────────────────────────────────────────────────────
@@ -494,12 +519,28 @@ function showResults(data) {
   const logHtml = data.log && data.log.length > 0 ? `
     <div class="result-section-title" style="margin-top:1rem">👥 Character Buffs</div>
     <div class="result-log">
-      ${data.log.map(e => `
-        <div class="log-entry">
-          <span class="log-name">${e.name}</span>
-          <span class="log-buffs">${e.buffs}</span>
-        </div>`).join('')}
-    </div>` : '';
+      ${data.log.map(e => {
+        const names = e.names || [{ name: e.name, owned: true, inTeam: true }];
+        const namesHtml = names.map(n => {
+          const cls = n.inTeam ? 'log-name' : (n.owned ? 'log-name alt' : 'log-name alt unowned');
+          const title = n.owned ? '' : ' title="Not owned"';
+          return `<span class="${cls}"${title}>${n.name}${n.owned ? '' : '†'}</span>`;
+        }).join('');
+        const detailsHtml = (e.details && e.details.length)
+          ? `<div class="log-details">${e.details.map(d => `<div class="log-detail-item">${d.text}</div>`).join('')}</div>`
+          : '';
+        return `
+          <div class="log-entry">
+            <div class="log-main">
+              <span class="log-names">${namesHtml}</span>
+              <span class="log-buffs">${e.buffs}</span>
+            </div>
+            ${detailsHtml}
+          </div>`;
+      }).join('')}
+    </div>
+    ${data.log.some(e => (e.names || []).some(n => !n.owned)) ? '<div class="log-hint">† = not owned yet (can give this buff once obtained)</div>' : ''}
+  </div>` : '';
 
   document.getElementById('resultsArea').innerHTML = `
     <div class="results-output">${trendHtml}${statsHtml}${dishesHtml}${logHtml}

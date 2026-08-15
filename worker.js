@@ -49,15 +49,18 @@ function computeIncome(basePriceSum, nDishes, TF, PF, PM, TM) {
 }
 
 // ── Character profiles: aggregate each character's activated skills ────
-// Returns [{ name, TF, PF, PM, TM }] — all values ≥ 0.
+// Returns [{ name, TF, PF, PM, TM, owned, details }] — all buffs ≥ 0.
 // `counts` holds the per-type dish counts (length = typeMap.size); `typeMap`
-// maps dish-type strings to positions in `counts`.
-function buildCharProfiles(ownedChars, counts, typeMap) {
+// maps dish-type strings to positions in `counts`. `details` records every
+// activated skill (level, value, req, type, tag, matched count) so the UI can
+// explain exactly why each buff is active.
+function buildCharProfiles(chars, counts, typeMap) {
   const maxTag = Math.max.apply(null, counts);
-  const out = new Array(ownedChars.length);
-  for (let ci = 0; ci < ownedChars.length; ci++) {
-    const skills = ownedChars[ci].skills;
+  const out = new Array(chars.length);
+  for (let ci = 0; ci < chars.length; ci++) {
+    const skills = chars[ci].skills;
     let TF = 0, PF = 0, PM = 0, TM = 0;
+    const details = [];
     for (let si = 0; si < skills.length; si++) {
       const s = skills[si];
       let tc;
@@ -74,8 +77,9 @@ function buildCharProfiles(ownedChars, counts, typeMap) {
         case 'Traffic_Multiply': TM += s.val; break;
         case 'Price_Multiply':   PM += s.val; break;
       }
+      details.push({ level: s.level || 1, val: s.val, req: s.req || 0, type: s.type, tag: s.tag || 'None', count: tc });
     }
-    out[ci] = { name: ownedChars[ci].name, TF, PF, PM, TM };
+    out[ci] = { name: chars[ci].name, TF, PF, PM, TM, owned: !!chars[ci].owned, details };
   }
   return out;
 }
@@ -383,21 +387,81 @@ function buildDishSet(buckets, pat) {
   return dishes;
 }
 
-// ── Buff log (display only — aggregated per character) ─────────────────
-function buildBuffLog(profiles, indices, hotori) {
-  const log = [];
+// ── Buff log (display only) ────────────────────────────────────────────
+// Each entry groups every character that provides the SAME aggregated buff
+// vector (TF/PF/PM/TM): team members first (in team order), then any other
+// character from `allProfiles` that can give the same buff. `details` breaks
+// the buff down per activated skill of the first character in the group.
+function buffKey(p) { return p.TF + '|' + p.PF + '|' + p.PM + '|' + p.TM; }
+
+function fmtBuffVal(type, val) {
+  if (type === 'Traffic_Flat' || type === 'Price_Flat') return String(val);
+  return parseFloat((val * 100).toFixed(1));   // multiplier → percent
+}
+
+function buffReason(d) {
+  if (d.tag === 'None') return 'always active';
+  const needs = d.req > 1 && d.count > d.req ? ` (needs ${d.req})` : '';
+  if (d.tag === 'Any') return `because of ${d.count} dish${d.count === 1 ? '' : 'es'} total${needs}`;
+  return `because of ${d.count} ${d.tag}${needs}`;
+}
+
+function detailLines(p) {
+  return (p.details || []).map(d => {
+    const unit = (d.type === 'Traffic_Flat' || d.type === 'Price_Flat') ? '' : '%';
+    return { text: `L${d.level} · ${d.type} +${fmtBuffVal(d.type, d.val)}${unit} · ${buffReason(d)}` };
+  });
+}
+
+function buildBuffLog(profiles, indices, hotori, allProfiles) {
+  const groups = new Map();
+  const listed = new Set();
+  const pushName = (g, name, owned, inTeam) => {
+    if (listed.has(name)) return;
+    listed.add(name);
+    g.names.push({ name, owned: !!owned, inTeam: !!inTeam });
+  };
+
   if (indices) {
     for (let si = 0; si < indices.length; si++) {
       const p = profiles[indices[si]];
-      const parts = [];
-      if (p.TF > 0) parts.push(`+${p.TF.toFixed(2)} Traffic`);
-      if (p.PF > 0) parts.push(`+${p.PF.toFixed(2)} Price`);
-      if (p.TM > 0) parts.push(`+${(p.TM * 100).toFixed(1)}% Traffic`);
-      if (p.PM > 0) parts.push(`+${(p.PM * 100).toFixed(1)}% Price`);
-      if (parts.length) log.push({ name: p.name, buffs: parts.join(' & ') });
+      const key = buffKey(p);
+      let g = groups.get(key);
+      if (!g) {
+        g = { tf: p.TF, pf: p.PF, pm: p.PM, tm: p.TM, names: [], details: [] };
+        groups.set(key, g);
+      }
+      pushName(g, p.name, p.owned, true);
+      if (!g.details.length) g.details = detailLines(p);
     }
   }
-  if (hotori) log.push({ name: 'Hotori Cat Decor', buffs: '+1.0% Traffic' });
+
+  // Same-buff alternatives: any character (owned or not, at their set level)
+  // whose active buff vector matches a group exactly.
+  if (allProfiles) {
+    for (let i = 0; i < allProfiles.length; i++) {
+      const p = allProfiles[i];
+      if (!p.details || p.details.length === 0) continue;
+      const g = groups.get(buffKey(p));
+      if (g) pushName(g, p.name, p.owned, false);
+    }
+  }
+
+  const log = [];
+  for (const g of groups.values()) {
+    if (!g.names.length) continue;
+    const parts = [];
+    if (g.tf > 0) parts.push(`+${g.tf.toFixed(2)} Traffic`);
+    if (g.pf > 0) parts.push(`+${g.pf.toFixed(2)} Price`);
+    if (g.tm > 0) parts.push(`+${(g.tm * 100).toFixed(1)}% Traffic`);
+    if (g.pm > 0) parts.push(`+${(g.pm * 100).toFixed(1)}% Price`);
+    if (parts.length) log.push({ names: g.names, buffs: parts.join(' & '), details: g.details });
+  }
+  if (hotori) log.push({
+    names: [{ name: 'Hotori Cat Decor', owned: true, inTeam: true }],
+    buffs: '+1.0% Traffic',
+    details: [{ text: 'Decor · +1% Traffic · always active' }]
+  });
   return log;
 }
 
@@ -474,23 +538,27 @@ function runOptimizer(masterData, userState, settings, onProgress) {
     return { error: `Need at least ${k} owned dishes for ${k} cafe(s). You have ${ownedDishes.length}.` };
   }
 
-  // ── Owned characters ───────────────────────────────────────────────
-  const ownedChars = [];
+  // ── Characters ─────────────────────────────────────────────────────
+  // Resolve EVERY master character at the user's set level (owned or not) —
+  // unowned ones are still scanned later so the UI can list same-buff
+  // alternatives for each chosen buff.
+  const resolvedChars = [];
   for (let ci = 0; ci < masterData.characters.length; ci++) {
     const c = masterData.characters[ci];
-    const us = userState.characters[c.name];
-    if (!us || !us.owned) continue;
+    const us = userState.characters[c.name] || { owned: false, level: 1 };
     const charLvl = us.level || 1;
-    const rawSkills = c.skills || [];
     const skills = [];
+    const rawSkills = c.skills || [];
     for (let si = 0; si < rawSkills.length; si++) {
       const s = rawSkills[si];
       if (charLvl >= s.level && s.val > 0) {
-        skills.push({ val: s.val, req: s.req || 0, type: s.type, tag: s.tag || 'None' });
+        skills.push({ level: s.level, val: s.val, req: s.req || 0, type: s.type, tag: s.tag || 'None' });
       }
     }
-    if (skills.length) ownedChars.push({ name: c.name, skills });
+    resolvedChars.push({ name: c.name, skills, owned: !!us.owned });
   }
+  const ownedChars = [];
+  for (const c of resolvedChars) if (c.owned && c.skills.length) ownedChars.push(c);
   const take = Math.min(ownedChars.length, maxChars);
 
   // ── Dish side: exact reduction to best-price set per tag pattern ───
@@ -531,7 +599,8 @@ function runOptimizer(masterData, userState, settings, onProgress) {
   const dishes = buildDishSet(buckets, best.pat);
   const finalS = dishes.reduce((s, d) => s + d.basePrice, 0);
   const winProfiles = buildCharProfiles(ownedChars, best.pat.counts, typeMap);
-  const log = buildBuffLog(winProfiles, best.team.indices, hotoriCatDecor);
+  const allProfiles = buildCharProfiles(resolvedChars, best.pat.counts, typeMap);
+  const log = buildBuffLog(winProfiles, best.team.indices, hotoriCatDecor, allProfiles);
   const income = computeIncome(finalS, k, best.team.TF, best.team.PF, best.team.PM, best.team.TM);
   const traffic = (BASE_TRAFFIC + best.team.TF) * (1 + best.team.TM);
 
