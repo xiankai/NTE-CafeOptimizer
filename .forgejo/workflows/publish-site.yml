@@ -1,0 +1,117 @@
+# Publish the optimizer to the self-hosted git-pages server.
+#
+# WHY THIS EXISTS: until this landed, the live site was a snapshot someone had uploaded
+# by hand with the git-pages CLI. It happened to match main, but nothing kept it that
+# way -- a push changed the repo and left the published page on the old build.
+#
+# HOW GIT-PAGES PUBLISHING ACTUALLY WORKS (the same note as AT-Supporter-Catalog, kept
+# here because it is the thing people get wrong):
+#   git-pages does NOT serve a git branch. The `pages` branch in this repo is a leftover
+#   from believing otherwise -- it is an exact duplicate of main and publishes nothing.
+#   The site exists only once a snapshot is uploaded to the git-pages server, which
+#   authorizes the upload by checking the supplied token for push access on the repo
+#   derived from the zone's clone-url template. That is why the ephemeral `github.token`
+#   is enough and no stored secret is needed.
+#
+#   The publish step is a DOCKER action, run in its own container by the runner, and it
+#   can only see the job workspace -- which is why the site is staged into
+#   $GITHUB_WORKSPACE/site rather than published from the checkout.
+#
+# RESULT: https://xiankai-agents.pages.example.com/NTE-CafeOptimizer/
+#
+# The site URL is <owner>.pages.example.com/<project>/, which resolves back
+# to forgejo <owner>/<project>. Keep the two in sync: renaming this repo or moving it to
+# another org silently breaks publishing, because the authorizing repo is derived from
+# the site URL.
+name: publish-site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm   # node for the engine test, git for the checkout
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        run: |
+          set -euo pipefail
+          test -n "${RUN_TOKEN}" || { echo "::error::no ephemeral run token available to clone the repo"; exit 1; }
+          # Token via header, never in the clone URL (keeps it out of process listings).
+          git config --global http.extraHeader "Authorization: token ${RUN_TOKEN}"
+          git clone --quiet --no-tags \
+            "https://forgejo.example.com/${GITHUB_REPOSITORY}.git" /tmp/repo
+          git -C /tmp/repo -c advice.detachedHead=false checkout --quiet "${GITHUB_SHA}"
+
+      - name: Test the optimizer engine
+        run: |
+          set -euo pipefail
+          # Cheap (~1s) and it is the one thing that can be checked without a browser:
+          # it verifies the fast search still returns the brute-force optimum. A broken
+          # engine should not reach the published page.
+          cd /tmp/repo && node test_optimizer.cjs
+
+      - name: Stage the site
+        run: |
+          set -euo pipefail
+          SITE="${GITHUB_WORKSPACE:-$PWD}/site"
+          rm -rf "$SITE" && mkdir -p "$SITE"
+          # Publish the whole checkout minus the parts that are not the page. Deny-list
+          # rather than allow-list on purpose: this repo takes contributions, and a new
+          # asset should go live without anyone remembering to edit this file.
+          tar -C /tmp/repo \
+            --exclude='./.git' --exclude='./.forgejo' --exclude='./.github' \
+            --exclude='./README.md' --exclude='./test_optimizer.cjs' \
+            -cf - . | tar -C "$SITE" -xf -
+          test -s "$SITE/index.html" || { echo "::error::no index.html staged"; exit 1; }
+
+      - name: Verify every reference resolves inside the published directory
+        run: |
+          set -euo pipefail
+          # Two ways this breaks, and the second is invisible to an HTML scan:
+          #   - a <link href>/<script src> naming a file that was not staged
+          #   - worker.js, which nothing in index.html mentions; app.js loads it at
+          #     runtime via new Worker('worker.js'), so a missing worker only shows up
+          #     as a dead Optimize button in the browser.
+          # Remote https:// references (Google Fonts) are fetched by the visitor, not
+          # served by us, so they are allowed through.
+          cd "${GITHUB_WORKSPACE:-$PWD}/site"
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+
+          const html = fs.readFileSync("index.html", "utf8");
+          const refs = new Set();
+          for (const m of html.matchAll(/<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"/g)) refs.add(m[1]);
+          for (const f of fs.readdirSync(".").filter((f) => f.endsWith(".js"))) {
+            for (const m of fs.readFileSync(f, "utf8").matchAll(/new Worker\(\s*['"]([^'"]+)['"]/g)) refs.add(m[1]);
+          }
+
+          const local = [...refs].filter((r) => !/^(https?:|data:|#|\/\/)/.test(r));
+          const bad = local.filter((r) => r.startsWith("/") || r.startsWith("..") || !fs.existsSync(path.join(".", r)));
+          if (bad.length) {
+            console.log(`::error::${bad.length} reference(s) not published: ${bad.join(", ")}`);
+            process.exit(1);
+          }
+          if (!local.includes("worker.js")) {
+            console.log("::error::worker.js reference not detected; the optimizer would not run");
+            process.exit(1);
+          }
+          console.log(`verified ${local.length} local reference(s) resolve inside the published directory: ${local.join(", ")}`);
+          EOF
+          echo "staged $(find . -type f | wc -l) file(s), $(du -sh . | cut -f1) total"
+
+      - name: Publish to git-pages
+        uses: https://codeberg.org/git-pages/action@v2
+        with:
+          site: https://xiankai-agents.pages.example.com/NTE-CafeOptimizer/
+          token: ${{ github.token }}
+          source: site/
