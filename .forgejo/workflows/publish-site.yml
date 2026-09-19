@@ -50,6 +50,8 @@ jobs:
           git clone --quiet --no-tags \
             "https://forgejo.example.com/${GITHUB_REPOSITORY}.git" /tmp/repo
           git -C /tmp/repo -c advice.detachedHead=false checkout --quiet "${GITHUB_SHA}"
+        env:
+          RUN_TOKEN: ${{ github.token }}
 
       - name: Test the optimizer engine
         run: |
