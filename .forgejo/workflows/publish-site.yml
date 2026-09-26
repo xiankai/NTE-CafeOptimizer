@@ -17,7 +17,7 @@
 #   can only see the job workspace -- which is why the site is staged into
 #   $GITHUB_WORKSPACE/site rather than published from the checkout.
 #
-# RESULT: https://xiankai-agents.pages.example.com/NTE-CafeOptimizer/
+# RESULT: https://clockwork-princess.pages.example.com/NTE-CafeOptimizer/
 #
 # The site URL is <owner>.pages.example.com/<project>/, which resolves back
 # to forgejo <owner>/<project>. Keep the two in sync: renaming this repo or moving it to
@@ -114,6 +114,6 @@ jobs:
       - name: Publish to git-pages
         uses: https://codeberg.org/git-pages/action@v2
         with:
-          site: https://xiankai-agents.pages.example.com/NTE-CafeOptimizer/
+          site: https://${{ github.repository_owner }}.pages.example.com/NTE-CafeOptimizer/
           token: ${{ github.token }}
           source: site/
