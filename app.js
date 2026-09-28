@@ -3,6 +3,9 @@ const DATA_KEY     = 'cafe_origen_data_v2';
 const SETTINGS_KEY = 'cafe_origen_settings';
 const THEME_KEY    = 'cafe_origen_theme';
 
+// Max popularity bonus: every shop at its popularity cap (+0.025 at 750).
+const MAX_POPULARITY = 0.025;
+
 // Master data (never mutated)
 const masterData = MASTER_DATA;
 
@@ -343,6 +346,15 @@ function updateRosterSummary() {
   document.getElementById(id).addEventListener('input', () => { saveSettings(); updateRosterSummary(); });
   document.getElementById(id).addEventListener('change', () => { saveSettings(); updateRosterSummary(); });
 });
+
+const popMaxBtn = document.getElementById('popularityMaxBtn');
+if (popMaxBtn) {
+  popMaxBtn.addEventListener('click', () => {
+    document.getElementById('popularityBonus').value = MAX_POPULARITY;
+    saveSettings();
+    updateRosterSummary();
+  });
+}
 
 function nCr(n, r) {
   if (r > n || r < 0) return 0;
