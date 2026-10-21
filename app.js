@@ -529,8 +529,9 @@ function showResults(data) {
     </div>`;
 
   const logNames = e => e.names || [{ name: e.name, owned: true, inTeam: true }];
-  const isCharacter = n => n.name !== 'Hotori Cat Decor';
-  const teamSize = (data.log || []).reduce((sum, e) => sum + logNames(e).filter(n => n.inTeam && isCharacter(n)).length, 0);
+  const teamSize = (data.log || [])
+    .filter(e => !e.decor)
+    .reduce((sum, e) => sum + logNames(e).filter(n => n.inTeam).length, 0);
 
   const logHtml = data.log && data.log.length > 0 ? `
     <div class="result-section-title" style="margin-top:1rem">👥 Your Team (${teamSize} characters)</div>
