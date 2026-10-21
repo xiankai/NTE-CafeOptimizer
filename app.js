@@ -528,25 +528,37 @@ function showResults(data) {
       }).join('')}
     </div>`;
 
+  const logNames = e => e.names || [{ name: e.name, owned: true, inTeam: true }];
+  const teamSize = (data.log || [])
+    .filter(e => !e.decor)
+    .reduce((sum, e) => sum + logNames(e).filter(n => n.inTeam).length, 0);
+
   const logHtml = data.log && data.log.length > 0 ? `
-    <div class="result-section-title" style="margin-top:1rem">👥 Character Buffs</div>
+    <div class="result-section-title" style="margin-top:1rem">👥 Your Team (${teamSize} characters)</div>
     <div class="result-log">
       ${data.log.map(e => {
-        const names = e.names || [{ name: e.name, owned: true, inTeam: true }];
-        const namesHtml = names.map(n => {
-          const cls = n.inTeam ? 'log-name' : (n.owned ? 'log-name alt' : 'log-name alt unowned');
-          const title = n.owned ? '' : ' title="Not owned"';
-          return `<span class="${cls}"${title}>${n.name}${n.owned ? '' : '†'}</span>`;
-        }).join('');
+        const names = logNames(e);
+        const team = names.filter(n => n.inTeam);
+        const swaps = names.filter(n => !n.inTeam);
+        const teamHtml = team.map(n => `<span class="log-name">${n.name}</span>`).join('');
+        const buffsLabel = team.length > 1 ? `${team.length} × ${e.buffs}` : e.buffs; // stack-reviewer-ignore: a lone pick reads better without "1 ×"; the header carries the total
+        const swapsHtml = swaps.length
+          ? `<div class="log-swaps">Same buff: ${swaps.map(n => {
+              const cls = n.owned ? 'log-swap' : 'log-swap unowned';
+              const title = n.owned ? '' : ' title="Not owned"';
+              return `<span class="${cls}"${title}>${n.name}${n.owned ? '' : '†'}</span>`;
+            }).join(', ')}</div>`
+          : '';
         const detailsHtml = (e.details && e.details.length)
           ? `<div class="log-details">${e.details.map(d => `<div class="log-detail-item">${d.text}</div>`).join('')}</div>`
           : '';
         return `
           <div class="log-entry">
             <div class="log-main">
-              <span class="log-names">${namesHtml}</span>
-              <span class="log-buffs">${e.buffs}</span>
+              <span class="log-names">${teamHtml}</span>
+              <span class="log-buffs">${buffsLabel}</span>
             </div>
+            ${swapsHtml}
             ${detailsHtml}
           </div>`;
       }).join('')}

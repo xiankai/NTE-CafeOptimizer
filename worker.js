@@ -458,6 +458,7 @@ function buildBuffLog(profiles, indices, hotori, allProfiles) {
     if (parts.length) log.push({ names: g.names, buffs: parts.join(' & '), details: g.details });
   }
   if (hotori) log.push({
+    decor: true,
     names: [{ name: 'Hotori Cat Decor', owned: true, inTeam: true }],
     buffs: '+1.0% Traffic',
     details: [{ text: 'Decor · +1% Traffic · always active' }]

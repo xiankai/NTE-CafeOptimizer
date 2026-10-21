@@ -247,9 +247,10 @@ select option { background: var(--bg3); }
 }
 .log-names { display: flex; flex-wrap: wrap; }
 .log-name { color: var(--text); font-weight: 500; }
-.log-name.alt { color: var(--text2); font-weight: 400; }
-.log-name.unowned { color: var(--text3); }
-.log-name + .log-name::before { content: ' / '; color: var(--text3); }
+.log-name + .log-name::before { content: ', '; color: var(--text3); }
+.log-swaps { font-size: 0.7rem; color: var(--text3); }
+.log-swap { color: var(--text2); }
+.log-swap.unowned { color: var(--text3); }
 .log-buffs { color: var(--blue); }
 .log-details {
   display: flex; flex-direction: column; gap: 0.15rem;
