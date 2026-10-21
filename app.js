@@ -541,7 +541,7 @@ function showResults(data) {
         const team = names.filter(n => n.inTeam);
         const swaps = names.filter(n => !n.inTeam);
         const teamHtml = team.map(n => `<span class="log-name">${n.name}</span>`).join('');
-        const buffsLabel = team.length > 1 ? `${team.length} × ${e.buffs}` : e.buffs;
+        const buffsLabel = team.length > 1 ? `${team.length} × ${e.buffs}` : e.buffs; // stack-reviewer-ignore: a lone pick reads better without "1 ×"; the header carries the total
         const swapsHtml = swaps.length
           ? `<div class="log-swaps">Same buff: ${swaps.map(n => {
               const cls = n.owned ? 'log-swap' : 'log-swap unowned';
