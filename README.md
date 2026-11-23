@@ -22,6 +22,7 @@ A web-based optimizer for Cafe by Origen. Finds the best dish menu and character
 
 ## Development
 - `test_optimizer.cjs` verifies the engine matches the original brute force on random rosters: `node test_optimizer.cjs`
+- `.forgejo/workflows/publish-site.yml` runs the tests and publishes the site to a [git-pages](https://codeberg.org/git-pages) server at `https://<owner>.<PAGES_DOMAIN>/<repo>/` on every push to main. It needs a `PAGES_DOMAIN` Actions variable on the repo or its org, and fails early without one.
 
 ## Skill Format
 
