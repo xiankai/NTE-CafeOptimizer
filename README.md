@@ -1,12 +1,11 @@
 # Cafe by Origen — Roster Optimizer
 
-Fork of [Kuro-121/NTE-CafeOptimizer](https://github.com/Kuro-121/NTE-CafeOptimizer) ([original site](https://kuro-121.github.io/NTE-CafeOptimizer/)). This fork lives at https://clockwork-princess.pages.example.com/NTE-CafeOptimizer/ and adds:
+Fork of [Kuro-121/NTE-CafeOptimizer](https://github.com/Kuro-121/NTE-CafeOptimizer) ([original site](https://kuro-121.github.io/NTE-CafeOptimizer/)). All credit for the original tool goes to Kuro-121. This fork adds:
 - Exact, instant optimizer in a Web Worker, replacing the brute force that hung the page
 - Own All / Set All L5 buttons for characters
 - Light/dark toggle, exact buff breakdowns, and same-buff alternative suggestions
 - Max button for the Popularity Bonus (+2.5%)
 - Newer characters: Linko, Akane Rin
-- Auto-publish on every push to main
 
 A web-based optimizer for Cafe by Origen. Finds the best dish menu and character team to maximize Fons/hr income.
 
