@@ -1,12 +1,11 @@
 # Cafe by Origen — Roster Optimizer
 
-Fork of [Kuro-121/NTE-CafeOptimizer](https://github.com/Kuro-121/NTE-CafeOptimizer) ([original site](https://kuro-121.github.io/NTE-CafeOptimizer/)). This fork lives at https://clockwork-princess.pages.example.com/NTE-CafeOptimizer/ and adds:
+Fork of [Kuro-121/NTE-CafeOptimizer](https://github.com/Kuro-121/NTE-CafeOptimizer) ([original site](https://kuro-121.github.io/NTE-CafeOptimizer/)). All credit for the original tool goes to Kuro-121. This fork adds:
 - Exact, instant optimizer in a Web Worker, replacing the brute force that hung the page
 - Own All / Set All L5 buttons for characters
 - Light/dark toggle, exact buff breakdowns, and same-buff alternative suggestions
 - Max button for the Popularity Bonus (+2.5%)
 - Newer characters: Linko, Akane Rin
-- Auto-publish on every push to main
 
 A web-based optimizer for Cafe by Origen. Finds the best dish menu and character team to maximize Fons/hr income.
 
@@ -23,6 +22,7 @@ A web-based optimizer for Cafe by Origen. Finds the best dish menu and character
 
 ## Development
 - `test_optimizer.cjs` verifies the engine matches the original brute force on random rosters: `node test_optimizer.cjs`
+- `.forgejo/workflows/publish-site.yml` runs the tests and publishes the site to a [git-pages](https://codeberg.org/git-pages) server at `https://<owner>.<PAGES_DOMAIN>/<repo>/` on every push to main. It needs a `PAGES_DOMAIN` Actions variable on the repo or its org, and fails early without one.
 
 ## Skill Format
 
