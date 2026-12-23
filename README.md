@@ -5,7 +5,7 @@ Fork of [Kuro-121/NTE-CafeOptimizer](https://github.com/Kuro-121/NTE-CafeOptimiz
 - Own All / Set All L5 buttons for characters
 - Light/dark toggle, exact buff breakdowns, and same-buff alternative suggestions
 - Max button for the Popularity Bonus (+2.5%)
-- Newer characters: Linko, Akane Rin
+- Newer characters: Linko, Akane Rin, Nitsa
 
 A web-based optimizer for Cafe by Origen. Finds the best dish menu and character team to maximize Fons/hr income.
 
