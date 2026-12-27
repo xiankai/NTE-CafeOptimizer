@@ -80,8 +80,12 @@ jobs:
           echo "staged $(find . -type f | wc -l) file(s), $(du -sh . | cut -f1) total"
 
       - name: Publish to git-pages
-        uses: https://codeberg.org/git-pages/action@v2
-        with:
-          site: https://${{ github.repository_owner }}.${{ vars.PAGES_DOMAIN }}/${{ github.event.repository.name }}/
-          token: ${{ github.token }}
-          source: site/
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/git-pages-cli https://codeberg.org/git-pages/git-pages-cli/releases/download/v1.13.0/git-pages-cli.linux-amd64
+          echo "dca13dee2bdc4b26d19840a25904c93d6514578688c78d54ddee61c00901cf37  /tmp/git-pages-cli" | sha256sum -c -
+          chmod +x /tmp/git-pages-cli
+          /tmp/git-pages-cli "$SITE_URL" --parents --token "$TOKEN" --upload-dir site/
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.${{ vars.PAGES_DOMAIN }}/${{ github.event.repository.name }}/
+          TOKEN: ${{ github.token }}
