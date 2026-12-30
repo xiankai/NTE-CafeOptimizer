@@ -1,0 +1,34 @@
+name: tests
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container:
+      image: node:24-trixie
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        run: |
+          set -euo pipefail
+          auth=(-c "http.extraHeader=Authorization: token ${RUN_TOKEN}")
+          git "${auth[@]}" clone --quiet --no-tags "${SERVER_URL}/${GITHUB_REPOSITORY}.git" /tmp/repo
+          git -C /tmp/repo "${auth[@]}" fetch --quiet origin "refs/pull/${PR}/head"
+          git -C /tmp/repo -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+        shell: bash
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SERVER_URL: ${{ github.server_url }}
+          PR: ${{ github.event.pull_request.number }}
+      - name: Test
+        shell: bash
+        working-directory: /tmp/repo
+        run: |
+          set -euo pipefail
+          node test_optimizer.cjs
